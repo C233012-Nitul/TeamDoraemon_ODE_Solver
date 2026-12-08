@@ -1,0 +1,133 @@
+import math
+
+
+def get_presets() -> dict:
+    """All benchmark test cases and engineering applications from the proposal."""
+    return {
+        "1. Exponential Growth: y' = y": {
+            "category": "Benchmark IVP",
+            "equations": ["y"],
+            "state_names": ["y"],
+            "state_units": [""],
+            "t_span": (0.0, 2.0),
+            "y0": [1.0],
+            "default_h": 0.1,
+            "analytical": lambda t: [math.exp(t)],
+            "lambda_val": 1.0,
+            "description": "y' = y, y(0) = 1 | Exact: y(t) = e^t. Verifies observed orders (1, 2, 4).",
+        },
+        "2. Exponential Decay: y' = -2y": {
+            "category": "Benchmark IVP",
+            "equations": ["-2 * y"],
+            "state_names": ["y"],
+            "state_units": [""],
+            "t_span": (0.0, 3.0),
+            "y0": [1.0],
+            "default_h": 0.2,
+            "analytical": lambda t: [math.exp(-2.0 * t)],
+            "lambda_val": -2.0,
+            "description": "y' = -2y, y(0) = 1 | Exact: y(t) = e^(-2t). Decay & refinement test.",
+        },
+        "3. Time-Dependent Forcing: y' = t": {
+            "category": "Benchmark IVP",
+            "equations": ["t"],
+            "state_names": ["y"],
+            "state_units": [""],
+            "t_span": (0.0, 4.0),
+            "y0": [0.0],
+            "default_h": 0.25,
+            "analytical": lambda t: [0.5 * (t ** 2)],
+            "lambda_val": None,
+            "description": "y' = t, y(0) = 0 | Exact: y(t) = t^2 / 2. Heun and RK4 are exact.",
+        },
+        "4. Nonlinear Logistic: y' = y(1 - y)": {
+            "category": "Benchmark IVP",
+            "equations": ["y * (1 - y)"],
+            "state_names": ["y"],
+            "state_units": [""],
+            "t_span": (0.0, 6.0),
+            "y0": [0.5],
+            "default_h": 0.25,
+            "analytical": lambda t: [1.0 / (1.0 + math.exp(-t))],
+            "lambda_val": None,
+            "description": "y' = y(1-y), y(0) = 0.5 | Exact: y(t) = 1 / (1 + e^-t).",
+        },
+        "5. Harmonic Oscillator: x'' + x = 0": {
+            "category": "Coupled System",
+            "equations": ["y[1]", "-y[0]"],
+            "state_names": ["x (Position)", "v (Velocity)"],
+            "state_units": ["m", "m/s"],
+            "t_span": (0.0, 12.56637),
+            "y0": [1.0, 0.0],
+            "default_h": 0.1,
+            "analytical": lambda t: [math.cos(t), -math.sin(t)],
+            "lambda_val": None,
+            "description": "x'=v, v'=-x | Exact: (cos t, -sin t). Shows phase circle & Euler energy drift.",
+        },
+        "6. Stiff Scalar: y' = -100y": {
+            "category": "Stability & Stiffness",
+            "equations": ["-100 * y"],
+            "state_names": ["y"],
+            "state_units": [""],
+            "t_span": (0.0, 0.5),
+            "y0": [1.0],
+            "default_h": 0.025,
+            "analytical": lambda t: [math.exp(-100.0 * t)],
+            "lambda_val": -100.0,
+            "description": "y' = -100y, y(0) = 1 | With h=0.025 (z=-2.5), Euler blows up while RK4 stays stable.",
+        },
+        "7. Stiff Coupled: u'=-u, v'=-1000v": {
+            "category": "Stability & Stiffness",
+            "equations": ["-y[0]", "-1000 * y[1]"],
+            "state_names": ["u (Slow)", "v (Fast)"],
+            "state_units": ["", ""],
+            "t_span": (0.0, 0.2),
+            "y0": [1.0, 1.0],
+            "default_h": 0.0025,
+            "analytical": lambda t: [math.exp(-t), math.exp(-1000.0 * t)],
+            "lambda_val": -1000.0,
+            "description": "Two-timescale stiff system: fast mode (-1000) dictates step-size stability limit.",
+        },
+        "8. Singularity Test: y' = 1/(t - 1)": {
+            "category": "Edge Case / Validation",
+            "equations": ["1 / (t - 1)"],
+            "state_names": ["y"],
+            "state_units": [""],
+            "t_span": (0.0, 2.0),
+            "y0": [0.0],
+            "default_h": 0.1,
+            "analytical": None,
+            "lambda_val": None,
+            "description": "Singularity at t = 1 on [0, 2]. Demonstrates safe singularity detection & warning.",
+        },
+    }
+
+
+def build_mass_spring_damper(m: float, c: float, k: float, f_expr: str, x0: float, v0: float, t_end: float, h: float) -> dict:
+    return {
+        "category": "Engineering Model",
+        "equations": ["y[1]", f"(({f_expr}) - ({c}) * y[1] - ({k}) * y[0]) / ({m})"],
+        "state_names": ["x (Displacement)", "v (Velocity)"],
+        "state_units": ["m", "m/s"],
+        "t_span": (0.0, float(t_end)),
+        "y0": [float(x0), float(v0)],
+        "default_h": float(h),
+        "analytical": None,
+        "lambda_val": None,
+        "description": f"Mass-Spring-Damper: m={m} kg, c={c} N·s/m, k={k} N/m, F(t)={f_expr}",
+    }
+
+
+def build_rlc_circuit(r_val: float, l_val: float, c_val: float, v_expr: str, q0: float, i0: float, t_end: float, h: float) -> dict:
+    return {
+        "category": "Engineering Model",
+        "equations": ["y[1]", f"(({v_expr}) - ({r_val}) * y[1] - y[0] / ({c_val})) / ({l_val})"],
+        "state_names": ["q (Charge)", "i (Current)"],
+        "state_units": ["C", "A"],
+        "t_span": (0.0, float(t_end)),
+        "y0": [float(q0), float(i0)],
+        "default_h": float(h),
+        "analytical": None,
+        "lambda_val": None,
+        "description": f"Series RLC Circuit: R={r_val} Ω, L={l_val} H, C={c_val} F, V(t)={v_expr}",
+    }
